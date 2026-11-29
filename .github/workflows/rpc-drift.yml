@@ -47,33 +47,48 @@ jobs:
             failed="(unable to parse; check the workflow log)"
           fi
 
+          # The body is written with a quoted heredoc so its Markdown stays
+          # literal. An unindented continuation line inside this block scalar
+          # ends the scalar and makes the whole workflow unparseable, which is
+          # what it did before: YAML read "**Failed" as an alias.
+          cat > /tmp/drift-issue.md <<'BODY'
+          The weekly RPC fixture replay detected a change in testnet behaviour.
+
+          **Failed fixtures:** __FAILED__
+
+          This usually means one of:
+
+          - A testnet reset changed the expected state.
+          - A protocol upgrade changed how the RPC endpoint processes authorization entries.
+          - An RPC API change altered the error format or response shape.
+
+          **Next steps:**
+
+          1. Run the replay locally to confirm:
+             ```
+             SOROAUTH_RPC_URL=https://soroban-testnet.stellar.org \\
+             go test -tags rpc_drift -v ./rpcflow/...
+             ```
+          2. If the change is legitimate (for example a known protocol upgrade), re-record:
+             ```
+             SOROAUTH_RPC_URL=... SOROAUTH_RECORD=true \\
+             go test -tags rpc_drift -run TestRPCFixtures ./rpcflow/...
+             ```
+             Review the diff in `testdata/rpcflow/`, then commit and push.
+          3. If the change is unexpected, investigate the RPC endpoint or open a Stellar issue.
+
+          **Workflow run:** __RUN_URL__
+          BODY
+
+          # Strip this file's YAML indentation, then fill in the runtime values.
+          sed -i 's/^          //' /tmp/drift-issue.md
+          sed -i "s|__FAILED__|${failed}|" /tmp/drift-issue.md
+          sed -i "s|__RUN_URL__|https://github.com/soroauth/soroauth-go/actions/runs/${{ github.run_id }}|" /tmp/drift-issue.md
+
           gh issue create \
             --repo soroauth/soroauth-go \
             --title "rpc-drift: fixture mismatch detected on testnet" \
-            --body "The weekly RPC fixture replay detected a change in testnet behaviour.
-
-**Failed fixtures:** ${failed}
-
-This usually means one of:
-- A testnet reset changed the expected state.
-- A protocol upgrade changed how the RPC endpoint processes authorization entries.
-- An RPC API change altered the error format or response shape.
-
-**Next steps:**
-1. Run the replay locally to confirm:
-   \`\`\`
-   SOROAUTH_RPC_URL=https://soroban-testnet.stellar.org \\
-   go test -tags rpc_drift -v ./rpcflow/...
-   \`\`\`
-2. If the change is legitimate (e.g. a known protocol upgrade), re-record:
-   \`\`\`
-   SOROAUTH_RPC_URL=... SOROAUTH_RECORD=true \\
-   go test -tags rpc_drift -run TestRPCFixtures ./rpcflow/...
-   \`\`\`
-   Review the diff in \`testdata/rpcflow/\`, then commit and push.
-3. If the change is unexpected, investigate the RPC endpoint or open a Stellar issue.
-
-**Workflow run:** https://github.com/soroauth/soroauth-go/actions/runs/${{ github.run_id }}" \
+            --body-file /tmp/drift-issue.md \
             --label area:testing \
             --label area:network \
             || true

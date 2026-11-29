@@ -296,7 +296,7 @@ jobs:
         run: |
           version="1.18.1"
           url="https://github.com/anchore/syft/releases/download/v${version}/syft_${version}_linux_amd64.tar.gz"
-          checksum="f7b3cf827e4d5eab74a82294d3e5c0ab67b3b5e43c0d5a8c7fbb0b19df5bef42"
+          checksum="066c251652221e4d44fcc4d115ce3df33a91769da38c830a8533199db2f65aab"
           curl -fsSLo /tmp/syft.tar.gz "${url}"
           echo "${checksum}  /tmp/syft.tar.gz" | sha256sum --check || {
             echo "syft checksum mismatch" >&2
@@ -936,4 +936,3 @@ jobs:
           echo "payload:"
           export EXPECTED_PAYLOAD="$expected_payload"
           "$BIN" payload --entry "$entry" --valid-until 1234567 --network testnet --json | python3 -c "import json,sys,os; d=json.load(sys.stdin); exp=os.environ['EXPECTED_PAYLOAD']; assert d['payload'] == exp, (d['payload'], exp); print('  payload matches vector:', d['payload'])"
->>>>>>> upstream/main

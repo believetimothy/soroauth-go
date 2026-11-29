@@ -29,6 +29,21 @@ this project adheres to
 
 ### Added
 
+- Add `terraform/aws`, a Terraform module that deploys the verification service
+  on AWS ECS Fargate inside a private VPC, with an internal-only load balancer
+  and a read-only container root filesystem, plus a CI job that runs
+  `terraform validate` and `terraform fmt -check` against it. (#561)
+- Generate and sign an SBOM for every published artifact with syft and cosign,
+  with a CI job that exercises the same toolchain on every push so a release
+  does not discover a broken SBOM step at tag time. `docs/SBOM.md` records how
+  the SBOMs are produced and how to verify one. (#562)
+- Add a weekly RPC fixture replay that detects drift in testnet behaviour and
+  opens an issue naming the fixtures that changed, with the recorded flows under
+  `testdata/rpcflow/` and the replay harness in `rpcflow/`. (#567)
+- Add a weekly wallet-adapter conformance run that regenerates the golden
+  vectors, fails if the committed vectors moved, and asserts the OKX wallet SDK
+  adapter still agrees with them. (#568)
+
 - Add runnable Go documentation examples across signers, policy, and threshold
   signing. (#652, #653, #655, #654, PR #703)
 - Add `adapters/pkcs11`, a signer for HSMs and smartcards over a PKCS#11

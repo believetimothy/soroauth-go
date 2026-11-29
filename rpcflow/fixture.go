@@ -19,12 +19,12 @@
 //
 // # Fixture lifecycle
 //
-// 1. Record: run the rpc_drift test suite with SOROAUTH_RECORD=true. Each
-//    fixture's observed outcome is written back into the JSON file.
-// 2. Commit the updated fixture files. The committed expected_outcome is now
-//    the baseline.
-// 3. The scheduled workflow replays and diffs. If the outcome changed, the
-//    workflow opens a GitHub issue with the fixture name and both outcomes.
+//  1. Record: run the rpc_drift test suite with SOROAUTH_RECORD=true. Each
+//     fixture's observed outcome is written back into the JSON file.
+//  2. Commit the updated fixture files. The committed expected_outcome is now
+//     the baseline.
+//  3. The scheduled workflow replays and diffs. If the outcome changed, the
+//     workflow opens a GitHub issue with the fixture name and both outcomes.
 //
 // Fixtures must never be edited by hand to suppress a failure. If the testnet
 // outcome changed legitimately (a protocol upgrade), re-record the fixture,

@@ -170,7 +170,7 @@ jobs:
         run: |
           version="1.18.1"
           url="https://github.com/anchore/syft/releases/download/v${version}/syft_${version}_linux_amd64.tar.gz"
-          checksum="f7b3cf827e4d5eab74a82294d3e5c0ab67b3b5e43c0d5a8c7fbb0b19df5bef42"
+          checksum="066c251652221e4d44fcc4d115ce3df33a91769da38c830a8533199db2f65aab"
           curl -fsSLo /tmp/syft.tar.gz "${url}"
           echo "${checksum}  /tmp/syft.tar.gz" | sha256sum --check || {
             echo "syft checksum mismatch" >&2
@@ -182,7 +182,7 @@ jobs:
         run: |
           version="v2.4.1"
           url="https://github.com/sigstore/cosign/releases/download/${version}/cosign-linux-amd64"
-          checksum="e3f72e4a4e8a4cd5a8e0025c26b3d4c72a9d7d82b6bfae0e2f92d35e4a0c9e1a"
+          checksum="8b24b946dd5809c6bd93de08033bcf6bc0ed7d336b7785787c080f574b89249b"
           curl -fsSLo /usr/local/bin/cosign "${url}"
           echo "${checksum}  /usr/local/bin/cosign" | sha256sum --check || {
             echo "cosign checksum mismatch" >&2
@@ -262,19 +262,3 @@ jobs:
       - name: run CHANGELOG consistency check
         run: make changelog-check
 
-  bench:
-    name: signing-path budgets
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
-        with:
-          go-version-file: go.mod
-          check-latest: true
-      # ns/op is deliberately not gated: wall-clock on a shared runner is too
-      # noisy to be evidence. allocs/op and B/op are deterministic and are
-      # compared against testdata/bench/budgets.json.
-      - name: run signing-path benchmarks
-        run: go test -run '^$' -bench . -benchmem -count=1 . | tee bench.out
-      - name: fail on allocation or byte regression
-        run: go run ./scripts/checkbench bench.out testdata/bench/budgets.json

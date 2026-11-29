@@ -70,28 +70,42 @@ jobs:
             failed="(could not parse; check the workflow log)"
           fi
 
+          # The body is written with a quoted heredoc so its Markdown stays
+          # literal. An unindented continuation line inside this block scalar
+          # ends the scalar and makes the whole workflow unparseable.
+          cat > /tmp/conformance-issue.md <<'BODY'
+          The weekly wallet-conformance run detected a regression: the OKX wallet SDK adapter no longer produces results that are byte-identical to the JS reference SDK's golden vectors.
+
+          **Failed tests:** __FAILED__
+
+          This usually means one of:
+
+          - The OKX Go wallet SDK (`github.com/okx/go-wallet-sdk`) updated a signing primitive.
+          - The soroauth library changed how it builds preimages or writes credential nodes.
+          - The golden vectors drifted (run the rpc-drift job to check).
+
+          **Next steps:**
+
+          1. Run the tests locally to confirm:
+             ```
+             cd adapters/walletsdk
+             go test -v -run 'TestOKXAdapter|TestOKXKeypairEndToEnd' .
+             ```
+          2. Examine the diff: does the golden vector agree with the reference JS SDK? Does the OKX adapter agree with soroauth.NewEd25519Signer?
+          3. File a bug against the component that regressed.
+
+          **Workflow run:** __RUN_URL__
+          BODY
+
+          # Strip this file's YAML indentation, then fill in the runtime values.
+          sed -i 's/^          //' /tmp/conformance-issue.md
+          sed -i "s|__FAILED__|${failed}|" /tmp/conformance-issue.md
+          sed -i "s|__RUN_URL__|https://github.com/soroauth/soroauth-go/actions/runs/${{ github.run_id }}|" /tmp/conformance-issue.md
+
           gh issue create \
             --repo soroauth/soroauth-go \
             --title "wallet-conformance: OKX adapter no longer matches golden vectors" \
-            --body "The weekly wallet-conformance run detected a regression: the OKX wallet SDK adapter no longer produces results that are byte-identical to the JS reference SDK's golden vectors.
-
-**Failed tests:** ${failed}
-
-This usually means one of:
-- The OKX Go wallet SDK (\`github.com/okx/go-wallet-sdk\`) updated a signing primitive.
-- The soroauth library changed how it builds preimages or writes credential nodes.
-- The golden vectors drifted (run the rpc-drift job to check).
-
-**Next steps:**
-1. Run the tests locally to confirm:
-   \`\`\`
-   cd adapters/walletsdk
-   go test -v -run 'TestOKXAdapter|TestOKXKeypairEndToEnd' .
-   \`\`\`
-2. Examine the diff: does the golden vector agree with the reference JS SDK? Does the OKX adapter agree with soroauth.NewEd25519Signer?
-3. File a bug against the component that regressed.
-
-**Workflow run:** https://github.com/soroauth/soroauth-go/actions/runs/${{ github.run_id }}" \
+            --body-file /tmp/conformance-issue.md \
             --label area:testing \
             --label area:wallet-sdk \
             || true
